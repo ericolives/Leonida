@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1018">
+<meta name="description" content="Atlas interativo de Leonida para GTA VI. Explore locais, colecionáveis, atividades e acompanhe seu progresso.">
+<title>LEÔNIDA — Atlas de Eric</title>
+<link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#090e16;--panel:#101925;--panel2:#172333;--panel3:#1d2b3d;
+  --line:#26384d;--text:#f4f7fb;--muted:#8ea1b8;--cyan:#63e6df;
+  --lime:#c4f06b;--pink:#ff668d;--gold:#f5c66b;--shadow:0 18px 55px #0008;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{height:100dvh;display:grid;grid-template-rows:72px 1fr;min-height:0}
+.topbar{z-index:20;display:flex;align-items:center;gap:18px;padding:0 22px;background:#0d1520;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;min-width:245px}
+.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,var(--cyan),#6fa8f7 55%,var(--pink));display:grid;place-items:center;color:#07111b;font-weight:1000;font-size:20px;box-shadow:0 0 28px #63e6df33}
+.brand-name{font-size:14px;font-weight:900;letter-spacing:.16em}
+.brand-sub{font-size:9px;color:var(--muted);letter-spacing:.22em;margin-top:3px}
+.search-wrap{position:relative;flex:1;max-width:680px}
+.search-wrap input{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:#111d2b;color:var(--text);padding:0 42px 0 42px;outline:none}
+.search-wrap input:focus{border-color:#63e6df99;box-shadow:0 0 0 3px #63e6df16}
+.search-icon{position:absolute;left:14px;top:12px;color:var(--muted)}
+.shortcut{position:absolute;right:12px;top:11px;font-size:10px;color:#8193a8;border:1px solid #34465c;border-radius:5px;padding:2px 5px}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.icon-btn,.top-btn{height:38px;border:1px solid var(--line);border-radius:10px;background:#152233;color:#dbe6f2;padding:0 11px;display:flex;align-items:center;gap:8px;font-size:12px}
+.icon-btn:hover,.top-btn:hover{background:#203148;border-color:#45627d}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 12px var(--lime)}
+.main{display:grid;grid-template-columns:350px 1fr;min-height:0;position:relative}
+.sidebar{z-index:10;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.side-head{padding:19px 18px 14px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:9px;letter-spacing:.2em;color:var(--cyan);font-weight:800;text-transform:uppercase}
+.side-title{font-size:20px;font-weight:850;letter-spacing:-.04em;margin:7px 0 3px}
+.side-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:15px}
+.stat{padding:9px 10px;border-radius:10px;background:#152233;border:1px solid #26384d}
+.stat strong{display:block;font-size:17px;letter-spacing:-.04em}
+.stat span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.progress{height:4px;background:#26384d;border-radius:9px;margin-top:11px;overflow:hidden}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--lime));transition:width .25s}
+.progress-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px}
+.filters-toolbar{display:flex;gap:7px;padding:12px 16px 8px}
+.small-btn{border:1px solid var(--line);background:#142131;color:#b9c8d9;border-radius:8px;padding:7px 9px;font-size:10px}
+.small-btn.active{border-color:#63e6df77;color:var(--cyan);background:#15323a}
+.group-list{overflow:auto;min-height:0;padding:0 12px 18px;scrollbar-width:thin;scrollbar-color:#34485e transparent}
+.group{border:1px solid #233449;border-radius:11px;margin:7px 0;overflow:hidden;background:#111c29}
+.group-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;color:var(--text);padding:11px 10px;text-align:left}
+.group-head strong{font-size:11px;flex:1;letter-spacing:.06em;text-transform:uppercase}
+.group-count{font-size:10px;color:var(--muted)}
+.chev{color:#8194a9;font-size:11px;transition:transform .2s}
+.group.open .chev{transform:rotate(90deg)}
+.group-items{display:none;padding:0 8px 8px}
+.group.open .group-items{display:block}
+.kind-row{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:7px;font-size:11px;color:#c5d2e0}
+.kind-row:hover{background:#1a2a3c}
+.kind-row input{accent-color:var(--cyan);width:13px;height:13px;margin:0}
+.kind-dot{width:8px;height:8px;border-radius:3px;flex:none}
+.kind-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kind-num{font-size:10px;color:#7f92a8;font-variant-numeric:tabular-nums}
+.side-footer{padding:11px 15px;border-top:1px solid var(--line);font-size:9px;color:#71859c;line-height:1.5}
+.map-wrap{position:relative;min-width:0;min-height:0;background:#111d2a}
+#map{position:absolute;inset:0}
+.map-top{position:absolute;z-index:5;left:16px;right:16px;top:14px;display:flex;align-items:center;gap:8px;pointer-events:none}
+.map-chip{pointer-events:auto;border:1px solid #ffffff22;background:#0c1724dd;backdrop-filter:blur(14px);border-radius:10px;padding:9px 11px;font-size:10px;color:#d9e4ef;box-shadow:0 5px 20px #0004}
+.map-chip strong{color:var(--cyan)}
+.map-spacer{flex:1}
+.map-control{pointer-events:auto;display:flex;gap:6px}
+.map-control button{height:34px;border:1px solid #ffffff22;background:#0c1724dd;color:#e7eef7;border-radius:9px;padding:0 10px;font-size:10px;backdrop-filter:blur(12px)}
+.map-control button:hover{border-color:var(--cyan);color:var(--cyan)}
+.detail{position:absolute;z-index:8;right:18px;bottom:18px;width:min(360px,calc(100% - 36px));max-height:min(72%,650px);overflow:auto;background:#101b29f2;backdrop-filter:blur(18px);border:1px solid #52677c77;border-radius:16px;box-shadow:var(--shadow);display:none}
+.detail.open{display:block}
+.detail-image{width:100%;height:155px;object-fit:cover;background:linear-gradient(135deg,#1c3545,#243148);display:block}
+.detail-body{padding:15px}
+.detail-kicker{font-size:9px;color:var(--cyan);text-transform:uppercase;letter-spacing:.17em;font-weight:800}
+.detail-title{font-size:19px;font-weight:850;letter-spacing:-.04em;margin:6px 0}
+.detail-sub{font-size:10px;color:var(--muted)}
+.detail-text{font-size:12px;line-height:1.6;color:#d2dce7;margin:12px 0}
+.detail-facts{display:grid;gap:7px;margin:12px 0}
+.fact{padding:8px 9px;border:1px solid #2b3d51;background:#152334;border-radius:8px;font-size:10px}
+.fact b{display:block;color:#8498ae;font-size:8px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+.detail-actions{display:flex;gap:7px;flex-wrap:wrap}
+.detail-actions button{border:1px solid #34485e;background:#1a2a3d;color:#e5edf5;border-radius:8px;padding:8px 10px;font-size:10px}
+.detail-actions button.primary{background:var(--cyan);color:#07141b;border-color:var(--cyan);font-weight:800}
+.detail-actions button.selected{border-color:var(--gold);color:var(--gold)}
+.detail-close{position:absolute;right:10px;top:10px;border:1px solid #ffffff44;background:#0b1420cc;color:white;border-radius:8px;width:30px;height:30px}
+.list-drawer{position:absolute;z-index:7;left:16px;bottom:16px;width:270px;max-height:42%;background:#101b29ed;backdrop-filter:blur(16px);border:1px solid #52677c66;border-radius:13px;overflow:hidden;display:flex;flex-direction:column}
+.drawer-head{padding:10px 12px;border-bottom:1px solid #293c50;display:flex;align-items:center;gap:8px}
+.drawer-head strong{font-size:10px;flex:1}
+.drawer-head span{font-size:9px;color:var(--muted)}
+.results{overflow:auto;padding:5px;scrollbar-width:thin}
+.result{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;cursor:pointer}
+.result:hover,.result.active{background:#203248}
+.result-icon{width:25px;height:25px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex:none}
+.result-copy{min-width:0;flex:1}
+.result-copy b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.result-copy span{display:block;font-size:9px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.result-check{font-size:10px;color:var(--lime)}
+.loading{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#09111bf2}
+.loading-card{width:min(340px,calc(100% - 40px));padding:25px;border:1px solid var(--line);border-radius:17px;background:#111e2d;text-align:center;box-shadow:var(--shadow)}
+.loader{width:34px;height:34px;border:3px solid #31445a;border-top-color:var(--cyan);border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-card b{font-size:14px}
+.loading-card p{font-size:11px;color:var(--muted);line-height:1.6}
+.error{color:#ff9bab}
+.mobile-menu{display:none}
+.maplibregl-ctrl-group{background:#101b29!important;border:1px solid #52677c66!important}
+.maplibregl-ctrl-group button{background-color:transparent!important}
+.maplibregl-ctrl button .maplibregl-ctrl-icon{filter:invert(1)}
+.maplibregl-ctrl-attrib{background:#101b29cc!important;color:#9fb0c3!important;font-size:9px!important}
+.maplibregl-ctrl-attrib a{color:var(--cyan)!important}
+@media(max-width:900px){
+ .app{grid-template-rows:62px 1fr}
+ .topbar{padding:0 12px;gap:9px}
+ .brand{min-width:0}.brand-name{font-size:11px}.brand-sub{font-size:8px}
+ .brand-mark{width:33px;height:33px}
+ .top-actions .top-btn span{display:none}
+ .main{grid-template-columns:310px 1fr}
+}
+@media(max-width:650px){
+ .topbar{height:62px}
+ .brand{gap:8px}
+ .brand-name{letter-spacing:.1em}
+ .brand-sub{display:none}
+ .search-wrap{max-width:none}
+ .search-wrap input{height:37px;font-size:11px;padding-left:35px}
+ .search-icon{left:11px;top:10px}
+ .shortcut{display:none}
+ .top-actions{gap:5px}
+ .top-actions .icon-btn{height:34px;padding:0 8px;font-size:10px}
+ .main{display:block}
+ .sidebar{position:absolute;z-index:15;left:0;top:0;bottom:0;width:min(88vw,350px);transform:translateX(-105%);transition:transform .25s;box-shadow:var(--shadow)}
+ .sidebar.mobile-open{transform:translateX(0)}
+ .mobile-menu{display:flex}
+ .map-top{left:10px;right:10px;top:10px}
+ .map-chip{padding:8px;font-size:9px}
+ .map-control button{height:31px;padding:0 8px;font-size:9px}
+ .list-drawer{left:10px;bottom:10px;width:min(245px,calc(100% - 20px));max-height:31%}
+ .detail{right:10px;bottom:10px;width:calc(100% - 20px);max-height:65%}
+ .detail-image{height:120px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">L</div>
+    <div><div class="brand-name">LEÔNIDA <span style="color:var(--cyan)">/</span> ERIC</div><div class="brand-sub">COMMUNITY ATLAS · GTA VI</div></div>
+  </div>
+  <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir filtros">☰</button>
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input id="search" type="search" placeholder="Buscar local, item, bairro ou atividade..." autocomplete="off">
+    <span class="shortcut">/</span>
+  </div>
+  <div class="top-actions">
+    <button class="top-btn" id="exportBtn">⇩ <span>Backup</span></button>
+    <button class="top-btn" id="importBtn">⇧ <span>Importar</span></button>
+    <button class="icon-btn" id="themeBtn" title="Alternar estilo do mapa">☾</button>
+  </div>
+</header>
+
+<main class="main">
+<aside class="sidebar" id="sidebar">
+  <div class="side-head">
+    <div class="eyebrow">Exploração de Leonida</div>
+    <div class="side-title">Seu atlas pessoal.</div>
+    <div class="side-desc">Locais, colecionáveis, atividades e descobertas reunidos em um só mapa.</div>
+    <div class="stats">
+      <div class="stat"><strong id="totalCount">—</strong><span>pontos</span></div>
+      <div class="stat"><strong id="foundCount">0</strong><span>encontrados</span></div>
+      <div class="stat"><strong id="percentCount">0%</strong><span>progresso</span></div>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="progress-meta"><span>Progresso de exploração</span><span id="progressText">0 de 0</span></div>
+  </div>
+
+  <div class="filters-toolbar">
+    <button class="small-btn active" id="allBtn">Mostrar tudo</button>
+    <button class="small-btn" id="noneBtn">Limpar filtros</button>
+    <button class="small-btn" id="hideFoundBtn">Ocultar feitos</button>
+  </div>
+  <div class="group-list" id="groups">
+    <div class="loading-card"><div class="loader"></div><b>Carregando categorias…</b></div>
+  </div>
+  <div class="side-footer">
+    DADOS DE COMUNIDADE · POSIÇÕES E DESCRIÇÕES PODEM SER ATUALIZADAS.
+    <br>Projeto de fã, sem vínculo com Rockstar Games ou Take-Two.
+  </div>
+</aside>
+
+<section class="map-wrap">
+  <div id="map"></div>
+  <div class="map-top">
+    <div class="map-chip"><span class="live-dot" style="display:inline-block;margin-right:6px"></span><strong id="mapStatus">CONECTANDO AO ATLAS</strong></div>
+    <div class="map-spacer"></div>
+    <div class="map-control">
+      <button id="regionBtn">Leonida inteira ▾</button>
+      <button id="resetBtn">⌖ Centralizar</button>
+      <button id="fullBtn">⛶</button>
+    </div>
+  </div>
+
+  <div class="list-drawer" id="listDrawer">
+    <div class="drawer-head"><strong>RESULTADOS DO MAPA</strong><span id="resultCount">0 locais</span></div>
+    <div class="results" id="results"></div>
+  </div>
+
+  <article class="detail" id="detail">
+    <button class="detail-close" id="detailClose">×</button>
+    <img class="detail-image" id="detailImage" alt="" hidden>
+    <div class="detail-body">
+      <div class="detail-kicker" id="detailKicker">LOCALIZAÇÃO</div>
+      <div class="detail-title" id="detailTitle"></div>
+      <div class="detail-sub" id="detailSub"></div>
+      <p class="detail-text" id="detailText"></p>
+      <div class="detail-facts" id="detailFacts"></div>
+      <div class="detail-actions">
+        <button class="primary" id="foundBtn">Marcar encontrado</button>
+        <button id="favoriteBtn">☆ Favoritar</button>
+        <button id="shareBtn">↗ Compartilhar</button>
+      </div>
+    </div>
+  </article>
+</section>
+</main>
+</div>
+
+<div class="loading" id="loading">
+  <div class="loading-card">
+    <div class="loader"></div>
+    <b>Preparando o mapa de Leonida</b>
+    <p id="loadingText">Conectando às bases comunitárias e carregando os dados…</p>
+  </div>
+</div>
+<input type="file" id="importFile" accept="application/json" hidden>
+
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script>
+(() => {
+"use strict";
+const DATA = "https://gta6.fbritoferreira.com/";
+const WORLD = 8192, OFFSET = 3072;
+const TILES = {minX:160,minY:160,maxX:832,maxY:800};
+const REGIONS = {
+  vice:"Vice City",keys:"Leonida Keys",grass:"Grassrivers",
+  port:"Port Gellhorn",ambrosia:"Ambrosia",kalaga:"Mount Kalaga National Park"
+};
+const $ = id => document.getElementById(id);
+let kinds=[], groups=[], items=[], districts=[], map;
+let activeKinds = new Set(), found = new Set(JSON.parse(localStorage.getItem("leonida_found_v1")||"[]"));
+let favorites = new Set(JSON.parse(localStorage.getItem("leonida_favorites_v1")||"[]"));
+let hideFound=false, style="night", selected=null, filtered=[];
+let centerBounds=null;
+
+function unitsToLngLat(x,y){
+  const mx=(x+OFFSET)/WORLD, my=(y+OFFSET)/WORLD;
+  return [mx*360-180, Math.atan(Math.sinh(Math.PI*(1-2*my)))*180/Math.PI];
+}
+function tilePath(theme,z,x,y){
+  const f=z-5, shift=(OFFSET/1024)*4*Math.pow(2,f);
+  const tx=x-shift, ty=y-shift;
+  return `${f<0?"tiles-low":"tiles"}/${theme}/${f}/${f},${ty},${tx}.webp`;
+}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function norm(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
+function saveProgress(){
+  localStorage.setItem("leonida_found_v1",JSON.stringify([...found]));
+  localStorage.setItem("leonida_favorites_v1",JSON.stringify([...favorites]));
+}
+function translateGroup(s,l10n){return l10n.groups?.[s]||s;}
+function translateKind(k,l10n){return l10n.kinds?.[k]||k;}
+function translateType(t,l10n){return l10n.types?.[t]||t||"";}
+
+function mergeData(locations,places){
+  const out=locations.map(x=>({...x}));
+  const normName=s=>norm(s).replace(/[^a-z0-9]+/g," ").trim();
+  const byName=new Map(), byKind=new Map();
+  out.forEach(l=>{
+    const n=normName(l.name); if(!byName.has(n))byName.set(n,[]); byName.get(n).push(l);
+    if(!byKind.has(l.kind))byKind.set(l.kind,[]); byKind.get(l.kind).push(l);
+  });
+  const words=s=>new Set(normName(s).split(" ").filter(w=>w.length>2&&w!=="the"&&w!=="and").map(w=>w.replace(/s$/,"")));
+  const kept=[];
+  for(const p of places){
+    const dist=l=>Math.hypot(l.x-p.x,l.y-p.y);
+    let twin=p.same_as?out.find(l=>l.id===p.same_as):null;
+    if(!twin)twin=(byName.get(normName(p.name))||[]).filter(l=>dist(l)<1).sort((a,b)=>dist(a)-dist(b))[0]||null;
+    if(!twin)twin=(byKind.get(p.kind)||[]).find(l=>dist(l)<0.05)||null;
+    if(!twin){
+      const pw=words(p.name+" "+(p.service||""));
+      twin=(byKind.get(p.kind)||[]).filter(l=>dist(l)<0.5&&[...words(l.name+" "+(l.type||""))].some(w=>pw.has(w))).sort((a,b)=>dist(a)-dist(b))[0]||null;
+    }
+    if(twin){
+      twin.area=p.area||twin.area;
+      twin.real_life=twin.real_life||p.real_life;
+      twin.service=twin.service||p.service;
+      twin.real_life_lat=twin.real_life_lat??p.real_life_lat;
+      twin.real_life_lng=twin.real_life_lng??p.real_life_lng;
+    }else kept.push(p);
+  }
+  return [...kept,...out];
+}
+
+async function getJSON(path){
+  const r=await fetch(DATA+path,{cache:"no-cache"});
+  if(!r.ok)throw new Error(`${path}: HTTP ${r.status}`);
+  return r.json();
+}
+function initMap(){
+  const west=unitsToLngLat(TILES.minX,TILES.maxY), east=unitsToLngLat(TILES.maxX,TILES.minY);
+  const styleObj={
+    version:8,
+    sources:{
+      base:{
+        type:"raster",
+        tiles:[`${DATA}gtatile/${style}/{z}/{x}/{y}`],
+        tileSize:512,minzoom:3,maxzoom:10,
+        bounds:[west[0],west[1],east[0],east[1]],
+        attribution:'<a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · CC BY 4.0'
+      },
+      districts:{type:"geojson",data:{type:"FeatureCollection",features:districts.map(d=>({
+        type:"Feature",geometry:{type:"MultiPolygon",coordinates:d.rings.map(r=>[r.map(([x,y])=>unitsToLngLat(x,y))])},properties:{name:d.name}
+      }))}}
+    },
+    layers:[
+      {id:"base",type:"raster",source:"base"},
+      {id:"district-fill",type:"fill",source:"districts",paint:{"fill-color":"#c7e4d9","fill-opacity":0.035}},
+      {id:"district-line",type:"line",source:"districts",paint:{"line-color":"#d7eee3","line-width":1.1,"line-opacity":0.48,"line-dasharray":[2,2]}}
+    ]
+  };
+  map=new maplibregl.Map({
+    container:"map",style:styleObj,center:unitsToLngLat(512,512),zoom:4.4,
+    minZoom:3,maxZoom:11,renderWorldCopies:false,dragRotate:false,
+    attributionControl:true,
+    transformRequest:(url)=>{
+      const parts=url.split("/gtatile/")[1]?.split("/")||[];
+      return parts.length===4 ? {url:DATA+tilePath(parts[0],Number(parts[1]),Number(parts[2]),Number(parts[3]))} : undefined;
+    }
+  });
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}),"bottom-right");
+  map.on("load",()=>{
+    map.addSource("points",{type:"geojson",data:{type:"FeatureCollection",features:[]},cluster:true,clusterMaxZoom:8,clusterRadius:42});
+    map.addLayer({id:"clusters",type:"circle",source:"points",filter:["has","point_count"],paint:{
+      "circle-color":"#142d3c","circle-radius":["step",["get","point_count"],15,20,19,100,24,500,29],
+      "circle-stroke-width":2,"circle-stroke-color":"#63e6df","circle-opacity":0.95
+    }});
+    map.addLayer({id:"cluster-count",type:"symbol",source:"points",filter:["has","point_count"],layout:{
+      "text-field":["get","point_count_abbreviated"],"text-font":["Open Sans Bold","Arial Unicode MS Bold"],"text-size":11
+    },paint:{"text-color":"#eafafa"}});
+    map.addLayer({id:"point-halo",type:"circle",source:"points",filter:["!",["has","point_count"]],paint:{
+      "circle-radius":["case",["==",["get","selected"],1],9,6],
+      "circle-color":["get","color"],"circle-stroke-color":"#08121c","circle-stroke-width":2,
+      "circle-opacity":0.96
+    }});
+    map.addLayer({id:"point-symbol",type:"symbol",source:"points",filter:["!",["has","point_count"]],layout:{
+      "text-field":["get","icon"],"text-size":10,"text-allow-overlap":true,"text-ignore-placement":true
+    }});
+    map.on("click","clusters",e=>{
+      const f=map.queryRenderedFeatures(e.point,{layers:["clusters"]})[0];
+      map.getSource("points").getClusterExpansionZoom(f.properties.cluster_id,(err,z)=>{
+        if(!err)map.easeTo({center:f.geometry.coordinates,zoom:z});
+      });
+    });
+    map.on("click","point-halo",e=>{
+      const f=e.features?.[0]; if(f)selectItem(f.properties.id);
+    });
+    map.on("mouseenter","clusters",()=>map.getCanvas().style.cursor="pointer");
+    map.on("mouseleave","clusters",()=>map.getCanvas().style.cursor="");
+    map.on("mouseenter","point-halo",()=>map.getCanvas().style.cursor="pointer");
+    map.on("mouseleave","point-halo",()=>map.getCanvas().style.cursor="");
+    renderPoints();
+    $("mapStatus").textContent="ATLAS ONLINE";
+    $("loading").style.display="none";
+  });
+  map.on("error",e=>console.warn("Map tile/style:",e.error||e));
+}
+function pointFeature(p){
+  const k=kinds.find(x=>x.key===p.kind);
+  const [lng,lat]=unitsToLngLat(p.x,p.y);
+  return {type:"Feature",geometry:{type:"Point",coordinates:[lng,lat]},properties:{
+    id:p.id,name:p.name,kind:p.kind,color:k?.colour||"#8ea1b8",icon:k?.icon||"•",
+    selected:selected?.id===p.id?1:0
+  }};
+}
+function renderPoints(){
+  const q=norm($("search").value);
+  filtered=items.filter(p=>{
+    const k=kinds.find(x=>x.key===p.kind);
+    const hay=norm([p.name,p.type,p.area,p.description,p.real_life,k?.name,k?.ptName].join(" "));
+    return activeKinds.has(p.kind)&&(!hideFound||!found.has(p.id))&&(!q||hay.includes(q));
+  });
+  if(map?.getSource("points")){
+    map.getSource("points").setData({type:"FeatureCollection",features:filtered.map(pointFeature)});
+  }
+  $("resultCount").textContent=`${filtered.length.toLocaleString("pt-BR")} locais`;
+  $("totalCount").textContent=items.length.toLocaleString("pt-BR");
+  $("foundCount").textContent=found.size.toLocaleString("pt-BR");
+  const pct=items.length?Math.round(found.size/items.length*100):0;
+  $("percentCount").textContent=pct+"%";
+  $("progressBar").style.width=pct+"%";
+  $("progressText").textContent=`${found.size.toLocaleString("pt-BR")} de ${items.length.toLocaleString("pt-BR")}`;
+  const shown=filtered.slice(0,160);
+  $("results").innerHTML=shown.map(p=>{
+    const k=kinds.find(x=>x.key===p.kind);
+    return `<div class="result ${selected?.id===p.id?"active":""}" data-id="${esc(p.id)}">
+      <div class="result-icon" style="background:${esc(k?.colour||"#34485e")}22;color:${esc(k?.colour||"#fff")}">${esc(k?.icon||"•")}</div>
+      <div class="result-copy"><b>${esc(p.name)}</b><span>${esc(p.area||"Leonida")} · ${esc(k?.ptName||k?.name||p.kind)}</span></div>
+      ${found.has(p.id)?'<span class="result-check">✓</span>':""}
+    </div>`;
+  }).join("")+(filtered.length>160?`<div style="padding:8px 10px;color:#8ea1b8;font-size:9px">Mostrando 160 de ${filtered.length.toLocaleString("pt-BR")}. Refine a busca para encontrar um ponto específico.</div>`:"");
+  document.querySelectorAll(".result").forEach(el=>el.addEventListener("click",()=>selectItem(el.dataset.id,true)));
+}
+function renderGroups(){
+  const groupNames=groups;
+  $("groups").innerHTML=groupNames.map((g,i)=>{
+    const groupKinds=kinds.filter(k=>k.group===g&&items.some(p=>p.kind===k.key));
+    if(!groupKinds.length)return "";
+    const count=groupKinds.reduce((n,k)=>n+items.filter(p=>p.kind===k.key).length,0);
+    return `<section class="group ${i===0?"open":""}">
+      <button class="group-head"><strong>${esc(groupKinds[0].ptGroup||g)}</strong><span class="group-count">${count.toLocaleString("pt-BR")}</span><span class="chev">›</span></button>
+      <div class="group-items">${groupKinds.map(k=>{
+        const n=items.filter(p=>p.kind===k.key).length;
+        return `<label class="kind-row"><input type="checkbox" data-kind="${esc(k.key)}" ${activeKinds.has(k.key)?"checked":""}>
+          <span class="kind-dot" style="background:${esc(k.colour)}"></span><span class="kind-name">${esc(k.ptName||k.name)}</span><span class="kind-num">${n.toLocaleString("pt-BR")}</span></label>`;
+      }).join("")}</div>
+    </section>`;
+  }).join("");
+  document.querySelectorAll(".group-head").forEach(b=>b.addEventListener("click",()=>b.parentElement.classList.toggle("open")));
+  document.querySelectorAll("[data-kind]").forEach(ch=>ch.addEventListener("change",()=>{
+    if(ch.checked)activeKinds.add(ch.dataset.kind);else activeKinds.delete(ch.dataset.kind);
+    renderPoints();
+  }));
+}
+function selectItem(id,fly=false){
+  const p=items.find(x=>x.id===id);if(!p)return;
+  selected=p;renderPoints();
+  $("detail").classList.add("open");
+  const k=kinds.find(x=>x.key===p.kind);
+  $("detailKicker").textContent=(k?.ptName||k?.name||p.kind).toUpperCase();
+  $("detailTitle").textContent=p.name;
+  $("detailSub").textContent=[p.area||"Leonida",p.type].filter(Boolean).join(" · ");
+  $("detailText").textContent=p.description||"Sem descrição adicional cadastrada para este ponto.";
+  const img=$("detailImage");
+  if(p.screenshot){
+    img.src=DATA+p.screenshot;img.hidden=false;
+    img.onerror=()=>{img.hidden=true;};
+  }else{img.hidden=true;img.removeAttribute("src");}
+  const facts=[];
+  if(p.real_life)facts.push(["Referência no mundo real",p.real_life]);
+  if(p.edition)facts.push(["Edição",p.edition==="ultimate"?"Ultimate Edition":p.edition]);
+  facts.push(["Confiabilidade",p.confidence==="community"?"Registro comunitário":"Informação cadastrada"]);
+  $("detailFacts").innerHTML=facts.map(([a,b])=>`<div class="fact"><b>${esc(a)}</b>${esc(b)}</div>`).join("");
+  $("foundBtn").textContent=found.has(id)?"✓ Encontrado":"Marcar encontrado";
+  $("favoriteBtn").textContent=favorites.has(id)?"★ Favorito":"☆ Favoritar";
+  $("favoriteBtn").classList.toggle("selected",favorites.has(id));
+  if(fly){
+    const [lng,lat]=unitsToLngLat(p.x,p.y);
+    map.flyTo({center:[lng,lat],zoom:Math.max(map.getZoom(),7),duration:850});
+  }
+}
+function fitAll(){
+  if(!items.length)return;
+  const xs=items.map(p=>p.x),ys=items.map(p=>p.y);
+  const a=unitsToLngLat(Math.min(...xs),Math.max(...ys));
+  const b=unitsToLngLat(Math.max(...xs),Math.min(...ys));
+  map.fitBounds([[a[0],a[1]],[b[0],b[1]]],{padding:{top:70,bottom:70,left:70,right:70},duration:700});
+}
+function setupEvents(){
+  $("search").addEventListener("input",renderPoints);
+  $("allBtn").onclick=()=>{activeKinds=new Set(kinds.map(k=>k.key));renderGroups();renderPoints();};
+  $("noneBtn").onclick=()=>{activeKinds.clear();renderGroups();renderPoints();};
+  $("hideFoundBtn").onclick=()=>{hideFound=!hideFound;$("hideFoundBtn").classList.toggle("active",hideFound);$("hideFoundBtn").textContent=hideFound?"Mostrar feitos":"Ocultar feitos";renderPoints();};
+  $("detailClose").onclick=()=>{$("detail").classList.remove("open");selected=null;renderPoints();};
+  $("foundBtn").onclick=()=>{
+    if(!selected)return;
+    if(found.has(selected.id))found.delete(selected.id);else found.add(selected.id);
+    saveProgress();selectItem(selected.id);renderPoints();
+  };
+  $("favoriteBtn").onclick=()=>{
+    if(!selected)return;
+    if(favorites.has(selected.id))favorites.delete(selected.id);else favorites.add(selected.id);
+    saveProgress();selectItem(selected.id);
+  };
+  $("shareBtn").onclick=async()=>{
+    if(!selected)return;
+    const [lng,lat]=unitsToLngLat(selected.x,selected.y);
+    const url=new URL(location.href);url.searchParams.set("spot",selected.id);
+    if(navigator.share){try{await navigator.share({title:selected.name,url:url.href});}catch{}}
+    else{await navigator.clipboard.writeText(url.href);$("shareBtn").textContent="Link copiado ✓";}
+  };
+  $("resetBtn").onclick=fitAll;
+  $("themeBtn").onclick=()=>{
+    style=style==="night"?"day":"night";
+    const src=map.getSource("base");
+    // Rebuild only the raster source to switch day/night tiles.
+    map.removeLayer("base");map.removeSource("base");
+    const west=unitsToLngLat(TILES.minX,TILES.maxY),east=unitsToLngLat(TILES.maxX,TILES.minY);
+    map.addSource("base",{type:"raster",tiles:[`${DATA}gtatile/${style}/{z}/{x}/{y}`],tileSize:512,minzoom:3,maxzoom:10,bounds:[west[0],west[1],east[0],east[1]],attribution:'<a href="https://github.com/fbritoferreira/gta6" target="_blank">Open GTA 6 Map</a> · CC BY 4.0'});
+    map.addLayer({id:"base",type:"raster",source:"base"}, "district-fill");
+    $("themeBtn").textContent=style==="night"?"☀":"☾";
+  };
+  $("fullBtn").onclick=()=>{
+    const el=document.querySelector(".map-wrap");
+    if(!document.fullscreenElement)el.requestFullscreen?.();else document.exitFullscreen?.();
+  };
+  $("menuBtn").onclick=()=>$("sidebar").classList.toggle("mobile-open");
+  $("exportBtn").onclick=()=>{
+    const blob=new Blob([JSON.stringify({version:1,found:[...found],favorites:[...favorites]},null,2)],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="leonida-progresso.json";a.click();URL.revokeObjectURL(a.href);
+  };
+  $("importBtn").onclick=()=>$("importFile").click();
+  $("importFile").onchange=async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    try{const d=JSON.parse(await file.text());found=new Set(d.found||[]);favorites=new Set(d.favorites||[]);saveProgress();renderPoints();alert("Progresso importado.");}
+    catch{alert("Arquivo de backup inválido.");}
+    e.target.value="";
+  };
+  $("regionBtn").onclick=()=>{
+    const menu=Object.entries(REGIONS).map(([key,name])=>`${name}`).join("\n");
+    const choice=prompt("Digite a região para centralizar:\n"+menu+"\n\nDeixe vazio para cancelar.");
+    if(!choice)return;
+    const p=items.filter(x=>norm(REGIONS[x.region]||x.region)===norm(choice));
+    if(!p.length){alert("Não encontrei essa região no banco de dados.");return;}
+    const xs=p.map(x=>x.x),ys=p.map(x=>x.y);
+    const a=unitsToLngLat(Math.min(...xs),Math.max(...ys)),b=unitsToLngLat(Math.max(...xs),Math.min(...ys));
+    map.fitBounds([[a[0],a[1]],[b[0],b[1]]],{padding:65,duration:800});
+  };
+  document.addEventListener("keydown",e=>{
+    if(e.key==="/"&&document.activeElement.tagName!=="INPUT"){e.preventDefault();$("search").focus();}
+    if(e.key==="Escape"){$("detail").classList.remove("open");$("sidebar").classList.remove("mobile-open");}
+  });
+}
+
+async function boot(){
+  try{
+    $("loadingText").textContent="Baixando categorias, locais, bairros e traduções…";
+    const [cats,locations,places,districtData,l10n]=await Promise.all([
+      getJSON("data/categories.json"),getJSON("data/locations.json"),getJSON("data/places.json"),
+      getJSON("data/districts.json"),getJSON("data/l10n-pt-BR.json")
+    ]);
+    districts=districtData;
+    kinds=cats.kinds.map(k=>({...k,ptName:l10n.kinds?.[k.key]||k.name,ptGroup:translateGroup(k.group,l10n)}));
+    groups=cats.groups;
+    items=mergeData(locations,places).filter(p=>kinds.some(k=>k.key===p.kind));
+    activeKinds=new Set(kinds.filter(k=>k.group!=="Places").map(k=>k.key));
+    $("loadingText").textContent=`${items.length.toLocaleString("pt-BR")} pontos carregados. Preparando o mapa…`;
+    renderGroups();setupEvents();initMap();
+    const spot=new URLSearchParams(location.search).get("spot");
+    if(spot){const target=items.find(p=>p.id===spot);if(target)setTimeout(()=>selectItem(target.id,true),900);}
+  }catch(err){
+    console.error(err);
+    $("loadingText").innerHTML=`<span class="error">Não foi possível carregar a base de dados.</span><br><br>Confira sua conexão e recarregue a página.<br><small>${esc(err.message)}</small>`;
+    $("mapStatus").textContent="FALHA AO CARREGAR DADOS";
+  }
+}
+boot();
+})();
+</script>
+</body>
+</html>
