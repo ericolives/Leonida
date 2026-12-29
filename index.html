@@ -29,7 +29,7 @@ aside h3{margin:6px 0 10px;color:var(--ciano)}
 </head>
 <body>
 <header><h1>Leônida por Eric</h1><input id="busca" placeholder="Buscar ponto..."></header>
-<main><aside><h3>Categorias</h3><div id="filtros"></div><div id="contador"></div></aside><div id="mapa"></div></main>
+<main><aside><h3>Categorias</h3><div id="filtros"></div><div id="contador"></div></aside><div id="mapa"></div></main><footer style="padding:6px 12px;font-size:11px;background:#2a0a4a;color:#ffd1ec">Dados de lugares: GTA6Maps (gta6maps.io), licença CC BY 4.0. Projeto de fã, sem ligação com a Rockstar Games.</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const CATS={egg:{nome:'Easter eggs',cor:'#ff2d95',ico:'★'},carro:{nome:'Carros raros',cor:'#00e5ff',ico:'🚗'},cofre:{nome:'Cofres e códigos',cor:'#ffd21f',ico:'🔑'},voar:{nome:'Aviões e helicópteros',cor:'#9b5cff',ico:'✈'},colec:{nome:'Colecionáveis',cor:'#3ddc84',ico:'◆'},loja:{nome:'Lojas e serviços',cor:'#ff9a1f',ico:'$'}};
@@ -55,7 +55,7 @@ const PONTOS=[
 const mapa=L.map('mapa',{crs:L.CRS.Simple,minZoom:-1,maxZoom:3,zoomSnap:.25});
 const limites=[[0,0],[1000,1000]];
 /* Troque o link abaixo pelo arquivo do mapa oficial que você baixou, ex: 'mapa-leonida.jpg' */
-L.imageOverlay('mapa-leonida.jpg',limites).addTo(mapa);
+L.imageOverlay('Leonida_Map_Poster%20(1).jpg',limites).addTo(mapa);
 mapa.fitBounds(limites);
 let vistos=JSON.parse(localStorage.getItem('vistos')||'[]');
 let ativos=new Set(Object.keys(CATS));
