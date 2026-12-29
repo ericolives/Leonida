@@ -1,0 +1,1177 @@
+
+
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<meta name="theme-color" content="#101522">
+
+<title>Leônida por Eric</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+
+:root{
+
+ --bg:#0c1220;
+
+ --panel:#151e30;
+
+ --panel2:#202c42;
+
+ --line:#30405a;
+
+ --text:#f5f7fb;
+
+ --muted:#9baac0;
+
+ --pink:#ff438f;
+
+ --cyan:#31d9e8;
+
+}
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;
+
+ height:100vh;
+
+ height:100dvh;
+
+ overflow:hidden;
+
+ font-family:Arial,sans-serif;
+
+ background:var(--bg);
+
+ color:var(--text);
+
+}
+
+.app{
+
+ height:100%;
+
+ display:flex;
+
+ flex-direction:column;
+
+}
+
+header{
+
+ min-height:66px;
+
+ padding:12px 18px;
+
+ display:flex;
+
+ align-items:center;
+
+ gap:18px;
+
+ background:#141d2e;
+
+ border-bottom:1px solid var(--line);
+
+ z-index:500;
+
+}
+
+.logo h1{
+
+ margin:0;
+
+ font-size:21px;
+
+ letter-spacing:.3px;
+
+}
+
+.logo span{
+
+ font-size:11px;
+
+ color:var(--cyan);
+
+}
+
+.search{
+
+ flex:1;
+
+ max-width:600px;
+
+}
+
+.search input{
+
+ width:100%;
+
+ padding:12px 15px;
+
+ background:#0c1423;
+
+ border:1px solid var(--line);
+
+ border-radius:10px;
+
+ color:white;
+
+ outline:none;
+
+}
+
+.search input:focus{border-color:var(--cyan)}
+
+.content{
+
+ flex:1;
+
+ min-height:0;
+
+ display:flex;
+
+}
+
+.sidebar{
+
+ width:270px;
+
+ flex-shrink:0;
+
+ overflow-y:auto;
+
+ padding:17px;
+
+ background:var(--panel);
+
+ border-right:1px solid var(--line);
+
+}
+
+.section{
+
+ font-size:14px;
+
+ margin:8px 0 13px;
+
+}
+
+.filter{
+
+ display:flex;
+
+ align-items:center;
+
+ gap:9px;
+
+ padding:9px 7px;
+
+ border-radius:8px;
+
+ font-size:13px;
+
+ cursor:pointer;
+
+}
+
+.filter:hover{background:var(--panel2)}
+
+.filter input{accent-color:var(--pink)}
+
+.dot{
+
+ width:11px;
+
+ height:11px;
+
+ border-radius:50%;
+
+ flex-shrink:0;
+
+}
+
+.stats{
+
+ margin-top:20px;
+
+ padding:14px;
+
+ background:#101827;
+
+ border:1px solid var(--line);
+
+ border-radius:12px;
+
+}
+
+.stats strong{
+
+ display:block;
+
+ font-size:22px;
+
+ margin-bottom:3px;
+
+}
+
+.stats small{color:var(--muted)}
+
+.progress{
+
+ height:7px;
+
+ background:#303b50;
+
+ border-radius:10px;
+
+ overflow:hidden;
+
+ margin-top:12px;
+
+}
+
+.progress div{
+
+ height:100%;
+
+ width:0%;
+
+ background:linear-gradient(90deg,var(--pink),var(--cyan));
+
+}
+
+#map{
+
+ flex:1;
+
+ min-width:0;
+
+ background:#0a3346;
+
+}
+
+footer{
+
+ background:#141d2e;
+
+ border-top:1px solid var(--line);
+
+ padding:7px;
+
+ text-align:center;
+
+ font-size:10px;
+
+ color:var(--muted);
+
+}
+
+.pin{
+
+ width:31px;
+
+ height:31px;
+
+ border:2px solid white;
+
+ border-radius:50%;
+
+ display:flex;
+
+ align-items:center;
+
+ justify-content:center;
+
+ font-size:14px;
+
+ box-shadow:0 3px 12px #0009;
+
+}
+
+.pin.visited{
+
+ filter:grayscale(1);
+
+ opacity:.55;
+
+}
+
+.leaflet-popup-content-wrapper{
+
+ background:#19263a;
+
+ color:white;
+
+ border:1px solid #3b4d68;
+
+ border-radius:12px;
+
+}
+
+.leaflet-popup-tip{background:#19263a}
+
+.leaflet-popup-content{
+
+ margin:13px;
+
+ min-width:170px;
+
+}
+
+.popup-title{
+
+ font-size:15px;
+
+ font-weight:bold;
+
+ margin-bottom:7px;
+
+}
+
+.popup-button{
+
+ margin-top:9px;
+
+ padding:8px 12px;
+
+ border:0;
+
+ border-radius:7px;
+
+ color:white;
+
+ background:var(--pink);
+
+ cursor:pointer;
+
+}
+
+.modal-bg{
+
+ position:fixed;
+
+ inset:0;
+
+ z-index:2000;
+
+ background:#000b;
+
+ display:none;
+
+ align-items:center;
+
+ justify-content:center;
+
+ padding:15px;
+
+}
+
+.modal-bg.open{display:flex}
+
+.modal{
+
+ width:min(650px,100%);
+
+ max-height:90%;
+
+ overflow-y:auto;
+
+ background:#172338;
+
+ border:1px solid #3b4d68;
+
+ border-radius:16px;
+
+}
+
+.modal-header{
+
+ display:flex;
+
+ align-items:center;
+
+ justify-content:space-between;
+
+ padding:16px;
+
+ border-bottom:1px solid var(--line);
+
+}
+
+.modal-header h2{
+
+ font-size:19px;
+
+ margin:0;
+
+}
+
+.close{
+
+ border:0;
+
+ border-radius:8px;
+
+ padding:9px 13px;
+
+ background:#293950;
+
+ color:white;
+
+ cursor:pointer;
+
+}
+
+.modal-content{padding:17px}
+
+.modal-photo{
+
+ width:100%;
+
+ height:220px;
+
+ object-fit:cover;
+
+ border-radius:10px;
+
+ background:linear-gradient(135deg,#233c56,#0b5264);
+
+ display:flex;
+
+ justify-content:center;
+
+ align-items:center;
+
+ color:#c5d7e9;
+
+ margin-bottom:14px;
+
+}
+
+.modal-content p{
+
+ color:#d5dfed;
+
+ line-height:1.6;
+
+}
+
+.tag{
+
+ display:inline-block;
+
+ padding:5px 10px;
+
+ border-radius:20px;
+
+ background:#293950;
+
+ font-size:12px;
+
+}
+
+.visit-btn{
+
+ width:100%;
+
+ padding:12px;
+
+ border:0;
+
+ border-radius:9px;
+
+ background:var(--pink);
+
+ color:white;
+
+ font-weight:bold;
+
+ cursor:pointer;
+
+ margin-top:12px;
+
+}
+
+.empty{
+
+ padding:12px;
+
+ color:var(--muted);
+
+ font-size:12px;
+
+ line-height:1.5;
+
+ border:1px dashed var(--line);
+
+ border-radius:9px;
+
+ margin-top:14px;
+
+}
+
+@media(max-width:700px){
+
+ header{
+
+  padding:10px;
+
+  flex-wrap:wrap;
+
+  gap:8px;
+
+ }
+
+ .logo h1{font-size:17px}
+
+ .search{
+
+  flex-basis:100%;
+
+  max-width:none;
+
+ }
+
+ .content{min-height:0}
+
+ .sidebar{
+
+  width:145px;
+
+  padding:9px;
+
+ }
+
+ .section{font-size:12px}
+
+ .filter{
+
+  font-size:11px;
+
+  gap:5px;
+
+  padding:8px 2px;
+
+ }
+
+ .stats{padding:8px}
+
+ .stats strong{font-size:17px}
+
+ .stats small{font-size:10px}
+
+ .modal-photo{height:170px}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+
+ <div class="logo">
+
+  <h1>LEÔNIDA POR ERIC</h1>
+
+  <span>EXPLORANDO LEÔNIDA</span>
+
+ </div>
+
+ <div class="search">
+
+  <input id="search"
+
+   type="search"
+
+   placeholder="Pesquisar localização, atividade...">
+
+ </div>
+
+</header>
+
+<div class="content">
+
+<aside class="sidebar">
+
+ <h3 class="section">CATEGORIAS</h3>
+
+ <div id="filters"></div>
+
+ <div class="stats">
+
+  <strong id="total">0</strong>
+
+  <small>Locais cadastrados</small>
+
+  <hr style="border-color:#30405a;margin:13px 0">
+
+  <strong id="visited">0 / 0</strong>
+
+  <small>Locais visitados</small>
+
+  <div class="progress">
+
+   <div id="progressBar"></div>
+
+  </div>
+
+  <small id="progressText">0% concluído</small>
+
+ </div>
+
+ <div class="empty">
+
+  Selecione uma categoria para filtrar os pontos do mapa.
+
+ </div>
+
+</aside>
+
+<div id="map"></div>
+
+</div>
+
+<footer>
+
+ LEÔNIDA POR ERIC — PROJETO DE FÃ, SEM VÍNCULO COM A ROCKSTAR GAMES.
+
+</footer>
+
+</div>
+
+<div class="modal-bg" id="modalBg">
+
+ <div class="modal">
+
+  <div class="modal-header">
+
+   <h2 id="modalTitle">Localização</h2>
+
+   <button class="close" id="close">Fechar</button>
+
+  </div>
+
+  <div class="modal-content" id="modalContent"></div>
+
+ </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// =====================================
+
+// CATEGORIAS
+
+// =====================================
+
+const CATEGORIES={
+
+ egg:{
+
+  name:"Easter Eggs",
+
+  color:"#ff438f",
+
+  icon:"★"
+
+ },
+
+ card:{
+
+  name:"Cartas colecionáveis",
+
+  color:"#31d9e8",
+
+  icon:"▣"
+
+ },
+
+ collectible:{
+
+  name:"Colecionáveis",
+
+  color:"#65d68a",
+
+  icon:"◆"
+
+ },
+
+ vehicle:{
+
+  name:"Veículos raros",
+
+  color:"#ffb347",
+
+  icon:"🚗"
+
+ },
+
+ safe:{
+
+  name:"Cofres e códigos",
+
+  color:"#f4d35e",
+
+  icon:"🔐"
+
+ },
+
+ aircraft:{
+
+  name:"Aviões e helicópteros",
+
+  color:"#a78bfa",
+
+  icon:"✈"
+
+ },
+
+ activity:{
+
+  name:"Atividades",
+
+  color:"#e879f9",
+
+  icon:"✦"
+
+ },
+
+ shop:{
+
+  name:"Lojas e serviços",
+
+  color:"#f28c45",
+
+  icon:"$"
+
+ },
+
+ other:{
+
+  name:"Outros",
+
+  color:"#d5deea",
+
+  icon:"●"
+
+ }
+
+};
+
+// =====================================
+
+// BANCO DE LOCALIZAÇÕES
+
+// =====================================
+
+// x: posição horizontal de 0 a 1122
+
+// y: posição vertical de 0 a 1536
+
+//
+
+// Os pontos serão cadastrados somente
+
+// depois de suas posições serem verificadas.
+
+const POINTS=[];
+
+// =====================================
+
+// MAPA
+
+// =====================================
+
+const bounds=[[0,0],[1536,1122]];
+
+const map=L.map("map",{
+
+ crs:L.CRS.Simple,
+
+ minZoom:-1.5,
+
+ maxZoom:4,
+
+ zoomSnap:0.25,
+
+ zoomDelta:0.25,
+
+ wheelPxPerZoomLevel:100
+
+});
+
+L.imageOverlay(
+
+ "assets/Leonida_Map_Poster%20(1).jpg
+
+ bounds,
+
+ {alt:"Mapa de Leônida"}
+
+).addTo(map);
+
+map.fitBounds(bounds);
+
+map.setMaxBounds([
+
+ [-100,-100],
+
+ [1636,1222]
+
+]);
+
+const markers=L.layerGroup().addTo(map);
+
+// =====================================
+
+// PROGRESSO
+
+// =====================================
+
+let visited=new Set(
+
+ JSON.parse(
+
+  localStorage.getItem("leonida_visited")||"[]"
+
+ )
+
+);
+
+let active=new Set(Object.keys(CATEGORIES));
+
+// =====================================
+
+// SEGURANÇA DE TEXTO
+
+// =====================================
+
+function safe(value){
+
+ return String(value??"").replace(/[&<>"']/g,c=>({
+
+  "&":"&amp;",
+
+  "<":"&lt;",
+
+  ">":"&gt;",
+
+  '"':"&quot;",
+
+  "'":"&#39;"
+
+ }[c]));
+
+}
+
+// =====================================
+
+// FILTROS
+
+// =====================================
+
+function createFilters(){
+
+ const container=document.getElementById("filters");
+
+ Object.entries(CATEGORIES).forEach(([key,cat])=>{
+
+  const label=document.createElement("label");
+
+  label.className="filter";
+
+  label.innerHTML=`
+
+   <input type="checkbox" checked>
+
+   <span class="dot" style="background:${cat.color}"></span>
+
+   <span>${cat.name}</span>
+
+  `;
+
+  label.querySelector("input").addEventListener("change",e=>{
+
+   if(e.target.checked){
+
+    active.add(key);
+
+   }else{
+
+    active.delete(key);
+
+   }
+
+   render();
+
+  });
+
+  container.appendChild(label);
+
+ });
+
+}
+
+// =====================================
+
+// DETALHES DO LOCAL
+
+// =====================================
+
+function openDetails(point){
+
+ const category=CATEGORIES[point.category];
+
+ document.getElementById("modalTitle").textContent=point.name;
+
+ const content=document.getElementById("modalContent");
+
+ content.innerHTML=`
+
+  ${
+
+   point.photo
+
+   ? `<img class="modal-photo" src="${safe(point.photo)}" alt="${safe(point.name)}">`
+
+   : `<div class="modal-photo">FOTO DO LOCAL</div>`
+
+  }
+
+  <span class="tag">${category.name}</span>
+
+  <p><b>Região:</b> ${safe(point.region||"Não informada")}</p>
+
+  <p><b>Grade:</b> ${safe(point.grid||"Não informada")}</p>
+
+  <p>${safe(point.description||"Descrição não cadastrada.")}</p>
+
+  <p><b>Fonte:</b>
+
+  ${
+
+   point.source
+
+   ? `<a href="${safe(point.source)}" target="_blank" rel="noopener noreferrer">Consultar fonte</a>`
+
+   : "Ainda não cadastrada"
+
+  }
+
+  </p>
+
+  <button class="visit-btn" id="visitButton">
+
+   ${visited.has(point.id)?"DESMARCAR VISITA":"MARCAR COMO VISITADO"}
+
+  </button>
+
+ `;
+
+ document.getElementById("visitButton").onclick=()=>{
+
+  if(visited.has(point.id)){
+
+   visited.delete(point.id);
+
+  }else{
+
+   visited.add(point.id);
+
+  }
+
+  localStorage.setItem(
+
+   "leonida_visited",
+
+   JSON.stringify([...visited])
+
+  );
+
+  openDetails(point);
+
+  updateStats();
+
+  render();
+
+ };
+
+ document.getElementById("modalBg").classList.add("open");
+
+}
+
+// =====================================
+
+// CONTADORES
+
+// =====================================
+
+function updateStats(){
+
+ const total=POINTS.length;
+
+ const done=POINTS.filter(p=>visited.has(p.id)).length;
+
+ const percent=total?Math.round(done/total*100):0;
+
+ document.getElementById("total").textContent=total;
+
+ document.getElementById("visited").textContent=
+
+  done+" / "+total;
+
+ document.getElementById("progressBar").style.width=
+
+  percent+"%";
+
+ document.getElementById("progressText").textContent=
+
+  percent+"% concluído";
+
+}
+
+// =====================================
+
+// DESENHO DOS MARCADORES
+
+// =====================================
+
+function render(){
+
+ markers.clearLayers();
+
+ const query=document
+
+  .getElementById("search")
+
+  .value.toLocaleLowerCase("pt-BR");
+
+ const visible=POINTS.filter(point=>{
+
+  const category=CATEGORIES[point.category];
+
+  const text=[
+
+   point.name,
+
+   point.region,
+
+   point.description,
+
+   category.name
+
+  ].join(" ").toLocaleLowerCase("pt-BR");
+
+  return active.has(point.category)&&text.includes(query);
+
+ });
+
+ visible.forEach(point=>{
+
+  const category=CATEGORIES[point.category];
+
+  const icon=L.divIcon({
+
+   className:"",
+
+   html:`
+
+    <div class="pin ${visited.has(point.id)?"visited":""}"
+
+    style="background:${category.color}">
+
+     ${category.icon}
+
+    </div>
+
+   `,
+
+   iconSize:[31,31],
+
+   iconAnchor:[15,15]
+
+  });
+
+  L.marker([point.y,point.x],{icon})
+
+   .addTo(markers)
+
+   .on("click",()=>openDetails(point));
+
+ });
+
+ updateStats();
+
+}
+
+// =====================================
+
+// EVENTOS
+
+// =====================================
+
+document.getElementById("search")
+
+ .addEventListener("input",render);
+
+document.getElementById("close").onclick=()=>{
+
+ document.getElementById("modalBg").classList.remove("open");
+
+};
+
+document.getElementById("modalBg").onclick=e=>{
+
+ if(e.target.id==="modalBg"){
+
+  e.currentTarget.classList.remove("open");
+
+ }
+
+};
+
+document.addEventListener("keydown",e=>{
+
+ if(e.key==="Escape"){
+
+  document.getElementById("modalBg").classList.remove("open");
+
+ }
+
+});
+
+// =====================================
+
+// INICIALIZAÇÃO
+
+// =====================================
+
+createFilters();
+
+render();
+
+</script>
+
+</body>
+
+</html>
